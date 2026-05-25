@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>KittyFM ♡</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #120b1a; --bg2: #1c1128; --bg3: #251535;
+      --surface: #3a1f52; --surface2: #4e2a6e; --surface3: #6b3a90;
+      --pink: #ff85c2; --pink-light: #ffc8e8; --pink-pale: #fff0f8;
+      --magenta: #ff4da6; --magenta2: #e0389a;
+      --purple: #c084fc; --purple2: #a855f7;
+      --text: #f0d0e8; --text-muted: #9a7aaa; --text-faint: #5a3a6a;
+      --green: #4ade80; --yellow: #fde047; --red: #f87171;
+      --glow: 0 0 24px rgba(255,77,166,0.35); --glow2: 0 0 40px rgba(200,100,255,0.25);
+    }
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 2px; }
+    input, button { font-family: inherit; }
+    a { color: var(--pink); }
+
+    /* ======================== SETUP SCREEN ======================== */
+    #setup-screen {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; min-height: 100vh; padding: 24px;
+      background: radial-gradient(ellipse at 50% 0%, #2a1050 0%, #120b1a 65%);
+      overflow-y: auto;
+    }
+    .setup-kitty { width: 100px; margin-bottom: 16px; animation: float 3s ease-in-out infinite; }
+    .setup-title {
+      font-family: 'VT323', monospace; font-size: 3.2rem; letter-spacing: 2px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+    .setup-sub { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 28px; }
+    .setup-card {
+      background: var(--bg2); border: 1px solid var(--surface2);
+      border-radius: 20px; padding: 28px; width: 100%; max-width: 460px;
+      box-shadow: var(--glow), var(--glow2);
+    }
+    .card-title {
+      font-size: 0.8rem; font-weight: 800; color: var(--pink-light);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .step-list { list-style: none; counter-reset: s; margin-bottom: 24px; }
+    .step-list li {
+      counter-increment: s; display: flex; gap: 12px; align-items: flex-start;
+      padding: 7px 0; color: var(--text-muted); font-size: 0.82rem; line-height: 1.5;
+    }
+    .step-list li::before {
+      content: counter(s); min-width: 22px; height: 22px; background: var(--surface);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 800; color: var(--pink); flex-shrink: 0;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .field input {
+      background: var(--bg3); border: 1px solid var(--surface2); border-radius: 12px;
+      padding: 11px 15px; color: var(--text); font-size: 13px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s; width: 100%;
+    }
+    .field input:focus { border-color: var(--pink); box-shadow: 0 0 12px rgba(255,77,166,0.25); }
+    .field input::placeholder { color: var(--text-faint); }
+    .btn-main {
+      width: 100%; padding: 13px; border: none; border-radius: 14px; cursor: pointer;
+      background: linear-gradient(135deg, var(--magenta), var(--purple2));
+      color: white; font-size: 15px; font-weight: 900; letter-spacing: 0.3px;
+      box-shadow: var(--glow); transition: transform 0.12s, box-shadow 0.2s; margin-top: 6px;
+    }
+    .btn-main:hover { transform: translateY(-2px); box-shadow: 0 0 36px rgba(255,77,166,0.55); }
+    .btn-main:active { transform: translateY(0); }
+    .uri-hint { font-size: 0.72rem; color: var(--text-faint); margin-top: 4px; }
+
+    /* ======================== PLAYER SCREEN ======================== */
+    #player-screen { display: none; flex-direction: column; height: 100vh; overflow: hidden; }
+    #player-screen.active { display: flex; }
+
+    /* TOP BAR */
+    #top-bar {
+      display: flex; align-items: center; gap: 10px; padding: 0 14px;
+      height: 50px; background: var(--bg2); border-bottom: 1px solid var(--surface);
+      position: relative; flex-shrink: 0; z-index: 100;
+    }
+    /* Hello Kitty peek from top */
+    #kitty-wrap {
+      position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
+      z-index: 200; transition: top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer; width: 52px;
+    }
+    #kitty-wrap:hover { top: -14px; }
+    #kitty-wrap svg { width: 52px; display: block; }
+    /* Wink animation for right eye */
+    #kitty-wrap.winking #eye-r { display: none; }
+    #kitty-wrap.winking #wink-r { display: block !important; }
+    .logo-txt {
+      font-family: 'VT323', monospace; font-size: 1.75rem; line-height: 1;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      letter-spacing: 1px; flex-shrink: 0;
+    }
+    #search-wrap { flex: 1; position: relative; max-width: 280px; }
+    #search-input {
+      width: 100%; background: var(--bg3); border: 1px solid var(--surface2);
+      border-radius: 20px; padding: 7px 14px 7px 34px;
+      color: var(--text); font-size: 13px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #search-input:focus { border-color: var(--pink); box-shadow: 0 0 10px rgba(255,77,166,0.2); }
+    .search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); opacity: 0.4; font-size: 14px; }
+    #bar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    #device-pill {
+      display: flex; align-items: center; gap: 5px; padding: 4px 10px;
+      background: var(--bg3); border-radius: 20px; font-size: 0.68rem; color: var(--text-muted);
+      max-width: 130px; overflow: hidden;
+    }
+    #device-dot { width: 6px; height: 6px; border-radius: 50%; background: #555; flex-shrink: 0; }
+    #device-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .iBtn {
+      width: 30px; height: 30px; border-radius: 50%; background: var(--bg3);
+      border: 1px solid var(--surface); cursor: pointer; display: flex;
+      align-items: center; justify-content: center; color: var(--text-muted);
+      font-size: 14px; transition: all 0.2s;
+    }
+    .iBtn:hover { background: var(--surface); color: var(--pink); border-color: var(--pink); }
+
+    /* SEARCH DROPDOWN */
+    #search-drop {
+      position: absolute; top: 50px; left: 0; right: 0;
+      background: var(--bg2); border-bottom: 1px solid var(--surface);
+      max-height: 320px; overflow-y: auto; z-index: 99; display: none;
+    }
+    #search-drop.open { display: block; }
+    .sr-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+      cursor: pointer; transition: background 0.12s;
+    }
+    .sr-item:hover { background: var(--bg3); }
+    .sr-thumb {
+      width: 40px; height: 40px; border-radius: 6px; object-fit: cover;
+      background: var(--surface); flex-shrink: 0;
+    }
+    .sr-info { overflow: hidden; flex: 1; }
+    .sr-name { font-size: 0.82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .sr-sub { font-size: 0.7rem; color: var(--text-muted); }
+    .sr-tag { font-size: 0.62rem; padding: 2px 7px; border-radius: 10px; background: var(--surface); color: var(--text-muted); flex-shrink: 0; }
+
+    /* MAIN LAYOUT */
+    #main-area { display: flex; flex: 1; overflow: hidden; }
+
+    /* SIDEBAR */
+    #sidebar {
+      width: 210px; background: var(--bg2); border-right: 1px solid var(--surface);
+      display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+    }
+    .sb-sec { overflow-y: auto; flex: 1; padding: 8px; }
+    .sb-head {
+      font-size: 0.62rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--text-faint); padding: 10px 8px 5px;
+    }
+    .pl-item {
+      display: flex; align-items: center; gap: 9px; padding: 7px 8px;
+      border-radius: 10px; cursor: pointer; transition: background 0.12s;
+    }
+    .pl-item:hover { background: var(--bg3); }
+    .pl-item.active { background: var(--surface); }
+    .pl-thumb {
+      width: 34px; height: 34px; border-radius: 6px; object-fit: cover;
+      background: var(--surface); flex-shrink: 0;
+    }
+    .pl-name { font-size: 0.78rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .pl-cnt { font-size: 0.67rem; color: var(--text-muted); }
+
+    /* CENTER PANEL */
+    #center-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+    /* NOW PLAYING SECTION */
+    #np-area {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 16px 16px 10px; flex-shrink: 0; gap: 10px;
+    }
+    #art-wrap { position: relative; }
+    #album-art {
+      width: 170px; height: 170px; border-radius: 14px; object-fit: cover;
+      box-shadow: 0 8px 30px rgba(255,77,166,0.25), 0 2px 8px rgba(0,0,0,0.5);
+      display: none;
+    }
+    #art-placeholder {
+      width: 170px; height: 170px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--surface), var(--surface2));
+      display: flex; align-items: center; justify-content: center; font-size: 52px;
+    }
+    #like-btn {
+      position: absolute; bottom: 8px; right: 8px;
+      background: rgba(0,0,0,0.55); border: none; border-radius: 50%;
+      width: 30px; height: 30px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; font-size: 15px;
+      color: var(--text-muted); transition: all 0.2s;
+    }
+    #like-btn:hover, #like-btn.liked { color: var(--magenta); }
+
+    #track-info { text-align: center; width: 100%; max-width: 280px; }
+    #track-name {
+      font-size: 1.05rem; font-weight: 900; color: var(--pink-light);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #track-artist { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+    #track-album { font-size: 0.7rem; color: var(--text-faint); }
+
+    /* PROGRESS */
+    #progress-wrap { width: 100%; max-width: 280px; }
+    #prog-times { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-muted); margin-bottom: 5px; }
+    #prog-bar {
+      width: 100%; height: 4px; background: var(--surface);
+      border-radius: 2px; cursor: pointer; position: relative;
+    }
+    #prog-bar:hover { height: 6px; margin-top: -1px; }
+    #prog-fill {
+      height: 100%; border-radius: 2px;
+      background: linear-gradient(90deg, var(--magenta), var(--purple));
+      pointer-events: none; transition: width 0.8s linear;
+    }
+
+    /* CONTROLS */
+    #controls { display: flex; align-items: center; gap: 10px; }
+    .cBtn {
+      background: none; border: none; cursor: pointer; color: var(--text-muted);
+      font-size: 18px; padding: 8px; border-radius: 50%; transition: all 0.18s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cBtn:hover { color: var(--pink); transform: scale(1.12); }
+    .cBtn.on { color: var(--pink); }
+    .cBtn.play {
+      width: 50px; height: 50px; font-size: 20px;
+      background: linear-gradient(135deg, var(--magenta), var(--purple2));
+      color: white; border-radius: 50%; box-shadow: var(--glow);
+    }
+    .cBtn.play:hover { transform: scale(1.07); box-shadow: 0 0 30px rgba(255,77,166,0.6); }
+
+    /* VOLUME */
+    #vol-wrap { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 280px; }
+    #vol-ico { font-size: 15px; cursor: pointer; color: var(--text-muted); flex-shrink: 0; }
+    #vol-bar { flex: 1; height: 4px; background: var(--surface); border-radius: 2px; cursor: pointer; }
+    #vol-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--pink), var(--purple)); width: 70%; }
+
+    /* VISUALIZER */
+    #viz-canvas { width: 100%; max-width: 280px; height: 44px; display: block; }
+
+    /* LYRICS PANEL */
+    #lyrics-panel {
+      flex: 1; overflow: hidden; display: flex; flex-direction: column;
+      border-top: 1px solid var(--surface); padding: 0 12px;
+    }
+    #lyrics-hdr {
+      font-size: 0.62rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--text-faint); padding: 7px 4px;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    #lyrics-status { font-size: 0.65rem; color: var(--text-faint); font-weight: 400; text-transform: none; letter-spacing: 0; }
+    #lyrics-scroll { flex: 1; overflow-y: auto; padding: 4px 0 12px; }
+    .lyric-line {
+      padding: 5px 10px; border-radius: 8px; font-size: 0.88rem;
+      line-height: 1.65; color: var(--text-faint); cursor: pointer;
+      transition: all 0.28s; border-left: 3px solid transparent;
+    }
+    .lyric-line:hover { color: var(--text); background: var(--bg3); }
+    .lyric-line.active {
+      color: var(--pink-light); font-weight: 800; font-size: 0.96rem;
+      background: rgba(255,77,166,0.08); border-left-color: var(--magenta);
+    }
+    .lyric-empty { color: var(--text-faint); text-align: center; padding: 20px 0; font-size: 0.82rem; }
+
+    /* RIGHT PANEL – QUEUE */
+    #right-panel {
+      width: 188px; background: var(--bg2); border-left: 1px solid var(--surface);
+      display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+    }
+    .rp-hdr {
+      font-size: 0.62rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--text-faint); padding: 12px 12px 8px;
+      border-bottom: 1px solid var(--surface); flex-shrink: 0;
+    }
+    #queue-list { flex: 1; overflow-y: auto; padding: 6px; }
+    .q-item {
+      display: flex; align-items: center; gap: 7px; padding: 5px 7px;
+      border-radius: 8px; cursor: pointer; transition: background 0.12s;
+    }
+    .q-item:hover { background: var(--bg3); }
+    .q-item.now { background: var(--surface); }
+    .q-num { font-size: 0.65rem; color: var(--text-faint); min-width: 14px; text-align: right; flex-shrink: 0; }
+    .q-art { width: 30px; height: 30px; border-radius: 5px; object-fit: cover; background: var(--surface); flex-shrink: 0; }
+    .q-inf { overflow: hidden; }
+    .q-title { font-size: 0.73rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .q-artist { font-size: 0.62rem; color: var(--text-muted); }
+
+    /* TOAST */
+    #toast {
+      position: fixed; bottom: 18px; left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: var(--bg2); border: 1px solid var(--surface2);
+      border-radius: 12px; padding: 9px 18px; font-size: 0.78rem; font-weight: 700;
+      z-index: 999; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      pointer-events: none; white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* MOBILE TABS */
+    #mob-tabs {
+      display: none; height: 50px; background: var(--bg2);
+      border-top: 1px solid var(--surface); flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 2px; cursor: pointer;
+      color: var(--text-muted); font-size: 17px; background: none; border: none;
+      transition: color 0.15s;
+    }
+    .tab-btn span { font-size: 0.58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .tab-btn.on { color: var(--pink); }
+
+    /* MOBILE PANEL MANAGEMENT */
+    @media (max-width: 640px) {
+      #sidebar { display: none; }
+      #right-panel { display: none; }
+      #mob-tabs { display: flex; }
+      #np-area { padding: 12px 12px 8px; }
+      #album-art, #art-placeholder { width: 145px; height: 145px; }
+      .logo-txt { font-size: 1.4rem; }
+      #search-wrap { max-width: none; }
+      #device-pill { display: none; }
+      .mob-panel { display: none !important; }
+      .mob-panel.active { display: flex !important; }
+      #center-panel { display: flex; }
+      #center-panel.mob-hidden { display: none; }
+      #mob-sidebar { 
+        display: none; position: absolute; top: 50px; left: 0; bottom: 50px;
+        width: 100%; background: var(--bg2); z-index: 50; flex-direction: column;
+        overflow-y: auto;
+      }
+      #mob-sidebar.active { display: flex; }
+      #mob-queue { 
+        display: none; position: absolute; top: 50px; left: 0; bottom: 50px;
+        width: 100%; background: var(--bg2); z-index: 50; flex-direction: column;
+        overflow-y: auto;
+      }
+      #mob-queue.active { display: flex; }
+    }
+
+    /* ANIMATIONS */
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
+    @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+    @keyframes blink { 0%,90%,100%{opacity:1} 95%{opacity:0} }
+    @keyframes star-twinkle { 0%,100%{opacity:.12;transform:scale(1)} 50%{opacity:.35;transform:scale(1.4)} }
+    .spin { animation: spin 0.7s linear infinite; }
+  </style>
+</head>
+<body>
+
+<!-- ======================== SETUP SCREEN ======================== -->
+<div id="setup-screen">
+  <!-- Big Kitty Logo -->
+  <svg class="setup-kitty" viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="15,45 27,18 38,45" fill="white"/>
+    <polygon points="62,45 73,18 85,45" fill="white"/>
+    <polygon points="19,44 27,24 35,44" fill="#ffb7d5"/>
+    <polygon points="65,44 73,24 81,44" fill="#ffb7d5"/>
+    <ellipse cx="50" cy="60" rx="42" ry="36" fill="white"/>
+    <ellipse cx="36" cy="54" rx="5.5" ry="6" fill="#1a0d28"/>
+    <ellipse cx="64" cy="54" rx="5.5" ry="6" fill="#1a0d28"/>
+    <ellipse cx="34.5" cy="52.5" rx="2" ry="2.5" fill="white"/>
+    <ellipse cx="62.5" cy="52.5" rx="2" ry="2.5" fill="white"/>
+    <ellipse cx="50" cy="64" rx="3.5" ry="2.5" fill="#ff85c2"/>
+    <ellipse cx="30" cy="66" rx="8" ry="5" fill="#ffb7d5" opacity="0.5"/>
+    <ellipse cx="70" cy="66" rx="8" ry="5" fill="#ffb7d5" opacity="0.5"/>
+    <line x1="12" y1="61" x2="38" y2="65" stroke="#e0c0d0" stroke-width="1.2"/>
+    <line x1="12" y1="67" x2="38" y2="68" stroke="#e0c0d0" stroke-width="1.2"/>
+    <line x1="88" y1="61" x2="62" y2="65" stroke="#e0c0d0" stroke-width="1.2"/>
+    <line x1="88" y1="67" x2="62" y2="68" stroke="#e0c0d0" stroke-width="1.2"/>
+    <!-- Bow left ear -->
+    <path d="M8 32 Q18 22 23 32 Q18 42 8 32Z" fill="#ff4da6"/>
+    <path d="M23 32 Q33 22 38 32 Q33 42 23 32Z" fill="#ff4da6"/>
+    <circle cx="23" cy="32" r="3.5" fill="#ff85c2"/>
+  </svg>
+
+  <h1 class="setup-title">KittyFM ♡</h1>
+  <p class="setup-sub">Your cute Spotify companion · Works on phone &amp; laptop ♡</p>
+
+  <div class="setup-card">
+    <div class="card-title">🎀 Setup — 2 minutes, one time only</div>
+    <ol class="step-list">
+      <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a> and log in.</li>
+      <li>Click <b>Create app</b>. Name it anything (e.g. "KittyFM").</li>
+      <li>Under <b>Redirect URIs</b>, add the URL shown below, then save.</li>
+      <li>Copy your <b>Client ID</b> from the app settings and paste it here.</li>
+    </ol>
+    <div class="field">
+      <label>Spotify Client ID</label>
+      <input id="client-id-input" type="text" placeholder="e.g. 3f2504e04f8941d39a0c0305e82c3301" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label>Redirect URI (copy this into Spotify dashboard)</label>
+      <input id="redirect-uri-input" type="text" readonly id="redir-display" style="cursor:pointer;font-size:11px" onclick="this.select()">
+      <div class="uri-hint">⚠️ Must match EXACTLY what you add in Spotify dashboard</div>
+    </div>
+    <button class="btn-main" onclick="startAuth()">✨ Connect to Spotify</button>
+  </div>
+</div>
+
+<!-- ======================== PLAYER SCREEN ======================== -->
+<div id="player-screen">
+
+  <!-- TOP BAR -->
+  <div id="top-bar">
+    <!-- Hello Kitty peeking -->
+    <div id="kitty-wrap" title="Hi! ♡" onclick="kittyWink()">
+      <svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="14,44 26,16 37,44" fill="white"/>
+        <polygon points="63,44 74,16 86,44" fill="white"/>
+        <polygon points="18,43 26,22 34,43" fill="#ffb7d5"/>
+        <polygon points="66,43 74,22 82,43" fill="#ffb7d5"/>
+        <ellipse cx="50" cy="56" rx="41" ry="34" fill="white"/>
+        <!-- Normal eyes -->
+        <ellipse id="eye-l" cx="37" cy="50" rx="5.5" ry="6" fill="#1a0d28"/>
+        <ellipse id="eye-r" cx="63" cy="50" rx="5.5" ry="6" fill="#1a0d28"/>
+        <ellipse cx="35.5" cy="48.5" rx="2" ry="2.5" fill="white"/>
+        <ellipse cx="61.5" cy="48.5" rx="2" ry="2.5" fill="white"/>
+        <!-- Wink line (hidden normally) -->
+        <path id="wink-r" d="M57.5 50 Q63 45 68.5 50" stroke="#1a0d28" stroke-width="2.5" fill="none" stroke-linecap="round" display="none"/>
+        <!-- Nose -->
+        <ellipse cx="50" cy="60" rx="3.5" ry="2.5" fill="#ff85c2"/>
+        <!-- Blush -->
+        <ellipse cx="30" cy="62" rx="7.5" ry="4.5" fill="#ffb7d5" opacity="0.45"/>
+        <ellipse cx="70" cy="62" rx="7.5" ry="4.5" fill="#ffb7d5" opacity="0.45"/>
+        <!-- Whiskers -->
+        <line x1="10" y1="57" x2="38" y2="61" stroke="#d0b0c0" stroke-width="1"/>
+        <line x1="10" y1="63" x2="38" y2="64" stroke="#d0b0c0" stroke-width="1"/>
+        <line x1="90" y1="57" x2="62" y2="61" stroke="#d0b0c0" stroke-width="1"/>
+        <line x1="90" y1="63" x2="62" y2="64" stroke="#d0b0c0" stroke-width="1"/>
+        <!-- Bow -->
+        <path d="M7 30 Q17 20 22 30 Q17 40 7 30Z" fill="#ff4da6"/>
+        <path d="M22 30 Q32 20 37 30 Q32 40 22 30Z" fill="#ff4da6"/>
+        <circle cx="22" cy="30" r="3.5" fill="#ff85c2"/>
+        <!-- Tiny star on bow -->
+        <text x="18" y="33" font-size="6" fill="white" opacity="0.9">✦</text>
+      </svg>
+    </div>
+
+    <div class="logo-txt">KittyFM</div>
+
+    <div id="search-wrap">
+      <span class="search-ico">🔍</span>
+      <input id="search-input" type="text" placeholder="Search songs, artists…" oninput="handleSearch(this.value)" onblur="setTimeout(()=>closeDrop(),200)">
+    </div>
+
+    <div id="bar-right">
+      <div id="device-pill">
+        <div id="device-dot"></div>
+        <div id="device-name">Connecting…</div>
+      </div>
+      <div class="iBtn" title="Settings" onclick="showToast('Use ⚙ to reconnect')">⚙</div>
+      <div class="iBtn" title="Log out" onclick="logout()">⏏</div>
+    </div>
+  </div>
+
+  <!-- SEARCH DROPDOWN -->
+  <div id="search-drop">
+    <div id="search-results-list"></div>
+  </div>
+
+  <!-- MAIN AREA -->
+  <div id="main-area">
+
+    <!-- SIDEBAR (desktop) -->
+    <div id="sidebar">
+      <div class="sb-sec">
+        <div class="sb-head">♡ Your Playlists</div>
+        <div id="playlists-list"></div>
+        <div class="sb-head" style="margin-top:12px">♡ Recently Played</div>
+        <div id="recent-list"></div>
+      </div>
+    </div>
+
+    <!-- MOBILE PANELS (hidden by default, shown via tabs) -->
+    <div id="mob-sidebar">
+      <div style="padding:12px">
+        <div class="sb-head">♡ Your Playlists</div>
+        <div id="mob-playlists-list"></div>
+      </div>
+    </div>
+    <div id="mob-queue">
+      <div style="padding:12px">
+        <div class="sb-head">♡ Up Next</div>
+        <div id="mob-queue-list"></div>
+      </div>
+    </div>
+
+    <!-- CENTER PANEL -->
+    <div id="center-panel">
+      <!-- NOW PLAYING -->
+      <div id="np-area">
+        <!-- Album Art -->
+        <div id="art-wrap">
+          <img id="album-art" src="" alt="Album Art">
+          <div id="art-placeholder">🎀</div>
+          <button id="like-btn" title="Like" onclick="toggleLike()">♡</button>
+        </div>
+        <!-- Visualizer -->
+        <canvas id="viz-canvas" width="280" height="44"></canvas>
+        <!-- Track Info -->
+        <div id="track-info">
+          <div id="track-name">Nothing playing yet ♡</div>
+          <div id="track-artist">Open Spotify and play a song</div>
+          <div id="track-album"></div>
+        </div>
+        <!-- Progress -->
+        <div id="progress-wrap">
+          <div id="prog-times">
+            <span id="cur-time">0:00</span>
+            <span id="tot-time">0:00</span>
+          </div>
+          <div id="prog-bar" onclick="handleSeek(event)">
+            <div id="prog-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <!-- Controls -->
+        <div id="controls">
+          <button class="cBtn" id="shuffle-btn" title="Shuffle" onclick="doShuffle()">⇄</button>
+          <button class="cBtn" title="Previous" onclick="doPrev()">⏮</button>
+          <button class="cBtn play" id="play-btn" onclick="doPlayPause()">▶</button>
+          <button class="cBtn" title="Next" onclick="doNext()">⏭</button>
+          <button class="cBtn" id="repeat-btn" title="Repeat" onclick="doRepeat()">↻</button>
+        </div>
+        <!-- Volume -->
+        <div id="vol-wrap">
+          <span id="vol-ico" onclick="toggleMute()">🔊</span>
+          <div id="vol-bar" onclick="handleVolume(event)">
+            <div id="vol-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LYRICS PANEL -->
+      <div id="lyrics-panel">
+        <div id="lyrics-hdr">
+          ♩ Lyrics
+          <span id="lyrics-status"></span>
+        </div>
+        <div id="lyrics-scroll">
+          <div class="lyric-empty">Play a song to see lyrics ♡</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL - QUEUE (desktop) -->
+    <div id="right-panel">
+      <div class="rp-hdr">♩ Up Next</div>
+      <div id="queue-list"></div>
+    </div>
+
+  </div><!-- /main-area -->
+
+  <!-- MOBILE TABS -->
+  <div id="mob-tabs">
+    <button class="tab-btn" id="tab-player" onclick="showTab('player')">
+      <span style="font-size:18px">🎵</span>
+      <span>Player</span>
+    </button>
+    <button class="tab-btn" id="tab-library" onclick="showTab('library')">
+      <span style="font-size:18px">📚</span>
+      <span>Library</span>
+    </button>
+    <button class="tab-btn" id="tab-queue" onclick="showTab('queue')">
+      <span style="font-size:18px">☰</span>
+      <span>Queue</span>
+    </button>
+  </div>
+
+</div><!-- /player-screen -->
+
+<div id="toast"></div>
+
+<!-- Spotify Web Playback SDK -->
+<script src="https://sdk.scdn.co/spotify-player.js"></script>
+
+<script>
+// ============================================================
+//  CONFIG
+// ============================================================
+const SCOPES = [
+  'user-read-playback-state','user-modify-playback-state',
+  'user-read-currently-playing','streaming',
+  'playlist-read-private','playlist-read-collaborative',
+  'user-library-read','user-library-modify',
+  'user-top-read','user-read-recently-played'
+].join(' ');
+
+// ============================================================
+//  INIT – auto-fill redirect URI & check for callback
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  const base = location.href.split('?')[0].split('#')[0];
+  const inp = document.getElementById('redirect-uri-input');
+  if (inp) { inp.value = base; }
+
+  const saved = localStorage.getItem('kfm_client_id');
+  if (saved && document.getElementById('client-id-input')) {
+    document.getElementById('client-id-input').value = saved;
+  }
+
+  const params = new URLSearchParams(location.search);
+  if (params.has('code') || params.has('error')) {
+    handleCallback(params);
+  } else if (localStorage.getItem('kfm_access_token') && localStorage.getItem('kfm_client_id')) {
+    launchPlayer();
+  }
+});
+
+// ============================================================
+//  SPOTIFY AUTH (PKCE — no backend needed)
+// ============================================================
+function rnd() {
+  const a = new Uint8Array(32); crypto.getRandomValues(a);
+  return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+async function challenge(v) {
+  const d = new TextEncoder().encode(v);
+  const h = await crypto.subtle.digest('SHA-256', d);
+  return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+
+async function startAuth() {
+  const cid = document.getElementById('client-id-input').value.trim();
+  const ruri = document.getElementById('redirect-uri-input').value.trim();
+  if (!cid) { toast('Please enter your Client ID ♡'); return; }
+  if (!ruri) { toast('Redirect URI is missing'); return; }
+  localStorage.setItem('kfm_client_id', cid);
+  localStorage.setItem('kfm_redirect_uri', ruri);
+  const v = rnd(); const c = await challenge(v);
+  sessionStorage.setItem('kfm_verifier', v);
+  const p = new URLSearchParams({ client_id: cid, response_type: 'code',
+    redirect_uri: ruri, scope: SCOPES, code_challenge_method: 'S256', code_challenge: c });
+  location = 'https://accounts.spotify.com/authorize?' + p;
+}
+
+async function handleCallback(params) {
+  if (params.has('error')) { toast('Auth error: ' + params.get('error')); return; }
+  history.replaceState({}, '', location.pathname);
+  const code = params.get('code');
+  const cid  = localStorage.getItem('kfm_client_id');
+  const ruri = localStorage.getItem('kfm_redirect_uri');
+  const v    = sessionStorage.getItem('kfm_verifier');
+  try {
+    const r = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: cid, grant_type: 'authorization_code',
+        code, redirect_uri: ruri, code_verifier: v })
+    });
+    const d = await r.json();
+    if (d.access_token) { saveTokens(d); launchPlayer(); }
+    else toast('Token error — check Client ID');
+  } catch(e) { toast('Network error during auth'); }
+}
+
+function saveTokens(d) {
+  localStorage.setItem('kfm_access_token', d.access_token);
+  if (d.refresh_token) localStorage.setItem('kfm_refresh_token', d.refresh_token);
+  localStorage.setItem('kfm_token_expiry', Date.now() + d.expires_in * 1000);
+}
+
+async function refreshIfNeeded() {
+  const exp = parseInt(localStorage.getItem('kfm_token_expiry') || 0);
+  if (Date.now() < exp - 90000) return;
+  const cid = localStorage.getItem('kfm_client_id');
+  const rt  = localStorage.getItem('kfm_refresh_token');
+  if (!rt) return;
+  const r = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: cid, grant_type: 'refresh_token', refresh_token: rt })
+  });
+  const d = await r.json();
+  if (d.access_token) saveTokens(d);
+}
+
+async function tok() { await refreshIfNeeded(); return localStorage.getItem('kfm_access_token'); }
+
+function logout() {
+  ['kfm_access_token','kfm_refresh_token','kfm_token_expiry'].forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+
+// ============================================================
+//  SPOTIFY API
+// ============================================================
+async function api(path, opts = {}) {
+  const t = await tok();
+  const r = await fetch('https://api.spotify.com/v1' + path, {
+    ...opts,
+    headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+  });
+  if (r.status === 204 || r.status === 202) return null;
+  if (!r.ok) return null;
+  return r.json();
+}
+
+async function getPlaylists()         { return (await api('/me/playlists?limit=50'))?.items || []; }
+async function getRecent()            { return (await api('/me/player/recently-played?limit=12'))?.items || []; }
+async function getQueue()             { return await api('/me/player/queue'); }
+async function getPlayerState()       { return await api('/me/player'); }
+async function searchSpotify(q)       { return await api('/search?q=' + encodeURIComponent(q) + '&type=track,artist,album&limit=10'); }
+async function checkSaved(id)         { return (await api('/me/tracks/contains?ids=' + id))?.[0] || false; }
+async function saveTracks(id)         { return api('/me/tracks?ids=' + id, { method: 'PUT' }); }
+async function removeTracks(id)       { return api('/me/tracks?ids=' + id, { method: 'DELETE' }); }
+
+async function play(body) {
+  return api('/me/player/play' + (deviceId ? '?device_id=' + deviceId : ''), {
+    method: 'PUT', body: JSON.stringify(body)
+  });
+}
+
+async function doNext()       { await api('/me/player/next', { method: 'POST' }); }
+async function doPrev()       { await api('/me/player/previous', { method: 'POST' }); }
+async function apiSeek(ms)    { await api('/me/player/seek?position_ms=' + Math.round(ms), { method: 'PUT' }); }
+async function apiVolume(v)   { await api('/me/player/volume?volume_percent=' + v, { method: 'PUT' }); }
+async function apiShuffle(s)  { await api('/me/player/shuffle?state=' + s, { method: 'PUT' }); }
+async function apiRepeat(s)   { await api('/me/player/repeat?state=' + s, { method: 'PUT' }); }
+async function transferHere() {
+  if (!deviceId) return;
+  await api('/me/player', { method: 'PUT', body: JSON.stringify({ device_ids: [deviceId], play: false }) });
+}
+
+// ============================================================
+//  WEB PLAYBACK SDK
+// ============================================================
+let player = null, deviceId = null;
+
+window.onSpotifyWebPlaybackSDKReady = () => {
+  player = new Spotify.Player({
+    name: 'KittyFM ♡',
+    getOAuthToken: async cb => cb(await tok()),
+    volume: volume / 100
+  });
+  player.addListener('ready', ({ device_id }) => {
+    deviceId = device_id;
+    document.getElementById('device-dot').style.background = 'var(--green)';
+    document.getElementById('device-name').textContent = 'KittyFM ♡';
+    transferHere();
+    toast('KittyFM is ready ♡');
+  });
+  player.addListener('not_ready', () => {
+    document.getElementById('device-dot').style.background = 'var(--red)';
+    document.getElementById('device-name').textContent = 'Disconnected';
+  });
+  player.addListener('player_state_changed', state => {
+    if (state) handleState(state);
+  });
+  player.addListener('initialization_error', ({ message }) => toast('Init error: ' + message));
+  player.addListener('authentication_error', ({ message }) => toast('Auth error: ' + message));
+  player.addListener('account_error', () => toast('Spotify Premium required ♡'));
+  player.connect();
+};
+
+// ============================================================
+//  PLAYER STATE
+// ============================================================
+let currentTrackId = null, trackDuration = 0, currentPosition = 0;
+let playing = false, shuffleOn = false, repeatState = 'off';
+let progTimer = null, volume = 70, muted = false, prevVolume = 70;
+let likedState = false;
+
+function handleState(state) {
+  playing = !state.paused;
+  shuffleOn = state.shuffle;
+  const rm = state.repeat_mode;
+  repeatState = rm === 0 ? 'off' : rm === 1 ? 'context' : 'track';
+
+  trackDuration = state.duration;
+  currentPosition = state.position;
+
+  const t = state.track_window?.current_track;
+  if (!t) return;
+
+  updatePlayBtn();
+  updateShuffleRepeatBtns();
+  updateProgress();
+
+  clearInterval(progTimer);
+  if (playing) {
+    progTimer = setInterval(() => {
+      currentPosition = Math.min(currentPosition + 500, trackDuration);
+      updateProgress();
+    }, 500);
+  }
+
+  if (t.id !== currentTrackId) {
+    currentTrackId = t.id;
+    updateNowPlaying(t);
+    loadLyrics(t);
+    loadQueue();
+    checkIfLiked(t.id);
+    kittyWink();
+  }
+}
+
+function updateNowPlaying(t) {
+  document.getElementById('track-name').textContent = t.name;
+  document.getElementById('track-artist').textContent = t.artists.map(a => a.name).join(', ');
+  document.getElementById('track-album').textContent = t.album.name;
+  document.title = t.name + ' · KittyFM ♡';
+
+  const img = t.album.images?.[0]?.url;
+  const artEl = document.getElementById('album-art');
+  const phEl = document.getElementById('art-placeholder');
+  if (img) { artEl.src = img; artEl.style.display = 'block'; phEl.style.display = 'none'; }
+  else      { artEl.style.display = 'none'; phEl.style.display = 'flex'; }
+}
+
+function updatePlayBtn() {
+  document.getElementById('play-btn').textContent = playing ? '⏸' : '▶';
+}
+
+function updateShuffleRepeatBtns() {
+  document.getElementById('shuffle-btn').classList.toggle('on', shuffleOn);
+  const rb = document.getElementById('repeat-btn');
+  rb.classList.toggle('on', repeatState !== 'off');
+  rb.textContent = repeatState === 'track' ? '🔂' : '↻';
+}
+
+function updateProgress() {
+  const pct = trackDuration ? (currentPosition / trackDuration) * 100 : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('cur-time').textContent = fmtMs(currentPosition);
+  document.getElementById('tot-time').textContent = fmtMs(trackDuration);
+  syncLyricLine(currentPosition);
+}
+
+function fmtMs(ms) {
+  const s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+  return m + ':' + String(s % 60).padStart(2, '0');
+}
+
+async function doPlayPause() {
+  if (player) { await player.togglePlay(); }
+  else { playing ? api('/me/player/pause', {method:'PUT'}) : play({}); }
+}
+
+async function doShuffle() {
+  shuffleOn = !shuffleOn;
+  await apiShuffle(shuffleOn);
+  document.getElementById('shuffle-btn').classList.toggle('on', shuffleOn);
+  toast(shuffleOn ? 'Shuffle on ♡' : 'Shuffle off');
+}
+
+async function doRepeat() {
+  const states = ['off', 'context', 'track'];
+  const next = states[(states.indexOf(repeatState) + 1) % 3];
+  repeatState = next;
+  await apiRepeat(next);
+  updateShuffleRepeatBtns();
+  toast('Repeat: ' + next);
+}
+
+function handleSeek(e) {
+  const r = e.currentTarget.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  currentPosition = pct * trackDuration;
+  updateProgress();
+  apiSeek(currentPosition);
+}
+
+function handleVolume(e) {
+  const r = e.currentTarget.getBoundingClientRect();
+  volume = Math.round(Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)));
+  applyVolume(volume);
+}
+
+function applyVolume(v) {
+  volume = v;
+  document.getElementById('vol-fill').style.width = v + '%';
+  document.getElementById('vol-ico').textContent = v === 0 ? '🔇' : v < 40 ? '🔉' : '🔊';
+  if (player) player.setVolume(v / 100);
+  apiVolume(v);
+}
+
+function toggleMute() {
+  if (muted) { applyVolume(prevVolume); muted = false; }
+  else       { prevVolume = volume; applyVolume(0); muted = true; }
+}
+
+async function checkIfLiked(id) {
+  likedState = await checkSaved(id);
+  document.getElementById('like-btn').textContent = likedState ? '♥' : '♡';
+  document.getElementById('like-btn').classList.toggle('liked', likedState);
+}
+
+async function toggleLike() {
+  if (!currentTrackId) return;
+  if (likedState) { await removeTracks(currentTrackId); likedState = false; toast('Removed from Liked Songs'); }
+  else            { await saveTracks(currentTrackId);   likedState = true;  toast('Added to Liked Songs ♡'); }
+  document.getElementById('like-btn').textContent = likedState ? '♥' : '♡';
+  document.getElementById('like-btn').classList.toggle('liked', likedState);
+}
+
+// ============================================================
+//  LYRICS (lrclib.net — free, no key)
+// ============================================================
+let syncedLines = [], currentLineIdx = -1;
+
+async function loadLyrics(t) {
+  syncedLines = []; currentLineIdx = -1;
+  document.getElementById('lyrics-status').textContent = 'Loading…';
+  document.getElementById('lyrics-scroll').innerHTML = '<div class="lyric-empty" style="color:var(--text-faint)">Loading lyrics… ♩</div>';
+  try {
+    const params = new URLSearchParams({
+      artist_name: t.artists[0].name,
+      track_name:  t.name,
+      album_name:  t.album.name,
+      duration:    Math.round(trackDuration / 1000)
+    });
+    const r = await fetch('https://lrclib.net/api/get?' + params);
+    if (!r.ok) { renderPlainLyrics(null); return; }
+    const d = await r.json();
+    if (d.syncedLyrics) {
+      syncedLines = parseLRC(d.syncedLyrics);
+      renderSyncedLyrics(syncedLines);
+      document.getElementById('lyrics-status').textContent = '● synced';
+    } else if (d.plainLyrics) {
+      renderPlainLyrics(d.plainLyrics);
+      document.getElementById('lyrics-status').textContent = '● plain';
+    } else {
+      renderPlainLyrics(null);
+    }
+  } catch(e) { renderPlainLyrics(null); }
+}
+
+function parseLRC(lrc) {
+  return lrc.split('\n').map(line => {
+    const m = line.match(/\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/);
+    if (!m) return null;
+    const ms = (parseInt(m[1]) * 60 + parseInt(m[2])) * 1000 + parseInt(m[3].padEnd(3,'0'));
+    return { time: ms, text: m[4].trim() };
+  }).filter(x => x && x.text);
+}
+
+function renderSyncedLyrics(lines) {
+  const c = document.getElementById('lyrics-scroll');
+  c.innerHTML = '';
+  lines.forEach((line, i) => {
+    const el = document.createElement('div');
+    el.className = 'lyric-line';
+    el.textContent = line.text;
+    el.dataset.i = i;
+    el.onclick = () => { apiSeek(line.time); currentPosition = line.time; updateProgress(); };
+    c.appendChild(el);
+  });
+}
+
+function renderPlainLyrics(txt) {
+  const c = document.getElementById('lyrics-scroll');
+  document.getElementById('lyrics-status').textContent = txt ? '● plain' : '';
+  if (!txt) { c.innerHTML = '<div class="lyric-empty">No lyrics found ♡</div>'; return; }
+  c.innerHTML = '';
+  txt.split('\n').forEach(line => {
+    const el = document.createElement('div');
+    el.className = 'lyric-line';
+    el.textContent = line || '·';
+    c.appendChild(el);
+  });
+}
+
+function syncLyricLine(pos) {
+  if (!syncedLines.length) return;
+  let idx = -1;
+  for (let i = 0; i < syncedLines.length; i++) {
+    if (syncedLines[i].time <= pos) idx = i; else break;
+  }
+  if (idx === currentLineIdx) return;
+  currentLineIdx = idx;
+  const els = document.getElementById('lyrics-scroll').querySelectorAll('.lyric-line');
+  els.forEach((el, i) => el.classList.toggle('active', i === idx));
+  if (idx >= 0 && els[idx]) {
+    els[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+// ============================================================
+//  VISUALIZER (canvas)
+// ============================================================
+let vizBars = Array(28).fill(0);
+let vizCanvas, vizCtx, vizRunning = false;
+
+function initViz() {
+  vizCanvas = document.getElementById('viz-canvas');
+  vizCtx = vizCanvas.getContext('2d');
+  vizCanvas.width  = vizCanvas.offsetWidth  || 280;
+  vizCanvas.height = vizCanvas.offsetHeight || 44;
+  vizRunning = true;
+  drawViz();
+}
+
+function drawViz() {
+  if (!vizRunning) return;
+  requestAnimationFrame(drawViz);
+  const W = vizCanvas.width, H = vizCanvas.height;
+  vizCtx.clearRect(0, 0, W, H);
+  const n = vizBars.length, gap = 2, bw = (W - (n-1) * gap) / n;
+  const now = Date.now();
+  vizBars = vizBars.map((v, i) => {
+    if (!playing) return v * 0.90;
+    const wave = 0.35 + 0.2 * Math.abs(Math.sin(now/700 + i*0.6))
+                      + 0.25 * Math.abs(Math.sin(now/280 + i*1.1))
+                      + 0.08 * Math.random();
+    return v * 0.6 + wave * 0.4;
+  });
+  vizBars.forEach((v, i) => {
+    const x = i * (bw + gap), h = Math.max(2, v * H), y = H - h;
+    const g = vizCtx.createLinearGradient(0, y, 0, H);
+    g.addColorStop(0,   '#ff4da6');
+    g.addColorStop(0.5, '#c084fc');
+    g.addColorStop(1,   'rgba(255,77,166,0.18)');
+    vizCtx.fillStyle = g;
+    vizCtx.beginPath();
+    vizCtx.roundRect(x, y, bw, h, 2);
+    vizCtx.fill();
+  });
+}
+
+// ============================================================
+//  PLAYLISTS & QUEUE & RECENT
+// ============================================================
+async function loadPlaylists() {
+  const pls = await getPlaylists();
+  const recent = await getRecent();
+  renderPlaylists(pls, 'playlists-list');
+  renderPlaylists(pls, 'mob-playlists-list');
+  renderRecent(recent);
+}
+
+function renderPlaylists(pls, targetId) {
+  const c = document.getElementById(targetId);
+  if (!c) return;
+  c.innerHTML = '';
+  pls.forEach(pl => {
+    const el = document.createElement('div');
+    el.className = 'pl-item';
+    el.innerHTML = `
+      <img class="pl-thumb" src="${pl.images?.[0]?.url||''}" alt="" onerror="this.style.display='none'">
+      <div>
+        <div class="pl-name">${esc(pl.name)}</div>
+        <div class="pl-cnt">${pl.tracks.total} tracks</div>
+      </div>`;
+    el.onclick = () => playContext(pl.uri, el);
+    c.appendChild(el);
+  });
+}
+
+function renderRecent(items) {
+  const c = document.getElementById('recent-list');
+  if (!c) return;
+  c.innerHTML = '';
+  const seen = new Set();
+  items.forEach(({ track }) => {
+    if (!track || seen.has(track.id)) return;
+    seen.add(track.id);
+    const el = document.createElement('div');
+    el.className = 'pl-item';
+    el.innerHTML = `
+      <img class="pl-thumb" src="${track.album?.images?.[2]?.url||''}" alt="">
+      <div>
+        <div class="pl-name">${esc(track.name)}</div>
+        <div class="pl-cnt">${esc(track.artists?.[0]?.name||'')}</div>
+      </div>`;
+    el.onclick = () => { play({ uris: [track.uri] }); toast('Playing ' + track.name); };
+    c.appendChild(el);
+  });
+}
+
+async function playContext(uri, el) {
+  document.querySelectorAll('.pl-item').forEach(x => x.classList.remove('active'));
+  el.classList.add('active');
+  await play({ context_uri: uri });
+  toast('Playing playlist ♡');
+}
+
+async function loadQueue() {
+  const data = await getQueue();
+  if (!data) return;
+  const all = [data.currently_playing, ...(data.queue||[])].filter(Boolean).slice(0, 25);
+  renderQueue(all, 'queue-list');
+  renderQueue(all, 'mob-queue-list');
+}
+
+function renderQueue(items, targetId) {
+  const c = document.getElementById(targetId);
+  if (!c) return;
+  c.innerHTML = '';
+  items.forEach((t, i) => {
+    const el = document.createElement('div');
+    el.className = 'q-item' + (i === 0 ? ' now' : '');
+    el.innerHTML = `
+      <span class="q-num">${i === 0 ? '♫' : i}</span>
+      <img class="q-art" src="${t.album?.images?.[2]?.url||t.album?.images?.[0]?.url||''}" alt="">
+      <div class="q-inf">
+        <div class="q-title">${esc(t.name)}</div>
+        <div class="q-artist">${esc(t.artists?.[0]?.name||'')}</div>
+      </div>`;
+    if (i > 0) el.onclick = () => { play({ uris: [t.uri] }); toast('Playing ' + t.name); };
+    c.appendChild(el);
+  });
+}
+
+// ============================================================
+//  SEARCH
+// ============================================================
+let searchTmr = null;
+function handleSearch(q) {
+  clearTimeout(searchTmr);
+  if (!q.trim()) { closeDrop(); return; }
+  searchTmr = setTimeout(() => doSearch(q), 380);
+}
+
+async function doSearch(q) {
+  const data = await searchSpotify(q);
+  if (!data) return;
+  const c = document.getElementById('search-results-list');
+  c.innerHTML = '';
+  const tracks = data.tracks?.items || [];
+  if (!tracks.length) { c.innerHTML = '<div style="padding:14px;color:var(--text-muted);font-size:.82rem;text-align:center">No results ♡</div>'; }
+  tracks.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'sr-item';
+    el.innerHTML = `
+      <img class="sr-thumb" src="${t.album?.images?.[2]?.url||''}" alt="">
+      <div class="sr-info">
+        <div class="sr-name">${esc(t.name)}</div>
+        <div class="sr-sub">${esc(t.artists?.[0]?.name||'')} · ${esc(t.album?.name||'')}</div>
+      </div>
+      <span class="sr-tag">Track</span>`;
+    el.onclick = () => { play({ uris: [t.uri] }); closeDrop(); document.getElementById('search-input').value = ''; toast('Playing ' + t.name); };
+    c.appendChild(el);
+  });
+  document.getElementById('search-drop').classList.add('open');
+}
+
+function closeDrop() {
+  document.getElementById('search-drop').classList.remove('open');
+}
+
+// ============================================================
+//  KITTY WINK
+// ============================================================
+function kittyWink() {
+  const k = document.getElementById('kitty-wrap');
+  k.classList.add('winking');
+  setTimeout(() => k.classList.remove('winking'), 1200);
+}
+
+// ============================================================
+//  MOBILE TABS
+// ============================================================
+function showTab(tab) {
+  const w = window.innerWidth;
+  if (w > 640) return;
+  // Hide all
+  document.getElementById('center-panel').classList.remove('mob-hidden');
+  document.getElementById('mob-sidebar').classList.remove('active');
+  document.getElementById('mob-queue').classList.remove('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+
+  if (tab === 'library') {
+    document.getElementById('center-panel').classList.add('mob-hidden');
+    document.getElementById('mob-sidebar').classList.add('active');
+    document.getElementById('tab-library').classList.add('on');
+  } else if (tab === 'queue') {
+    document.getElementById('center-panel').classList.add('mob-hidden');
+    document.getElementById('mob-queue').classList.add('active');
+    document.getElementById('tab-queue').classList.add('on');
+  } else {
+    document.getElementById('tab-player').classList.add('on');
+  }
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tmr);
+  t._tmr = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ============================================================
+//  LAUNCH PLAYER
+// ============================================================
+async function launchPlayer() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('player-screen').classList.add('active');
+
+  // Init visualizer
+  setTimeout(initViz, 100);
+
+  // Apply volume
+  document.getElementById('vol-fill').style.width = volume + '%';
+
+  // Load playlists
+  await loadPlaylists();
+
+  // Poll for state every 5s (fallback for when SDK not responding)
+  pollState();
+  setInterval(pollState, 8000);
+
+  // Set default tab on mobile
+  showTab('player');
+}
+
+let sdkConnected = false;
+async function pollState() {
+  if (sdkConnected) return;
+  try {
+    const s = await getPlayerState();
+    if (s?.item && s.item.id !== currentTrackId) {
+      // SDK hasn't fired yet — update UI from REST
+      currentTrackId = s.item.id;
+      trackDuration  = s.item.duration_ms;
+      currentPosition= s.progress_ms;
+      playing        = s.is_playing;
+      updateNowPlaying({
+        id: s.item.id, name: s.item.name,
+        artists: s.item.artists, album: s.item.album, uri: s.item.uri
+      });
+      updatePlayBtn();
+      updateProgress();
+      loadLyrics({ name: s.item.name, artists: s.item.artists, album: s.item.album });
+      checkIfLiked(s.item.id);
+    }
+  } catch(e) {}
+}
+
+// Mark SDK as connected once player fires its first state
+const origOnReady = window.onSpotifyWebPlaybackSDKReady;
+window.onSpotifyWebPlaybackSDKReady = function() {
+  sdkConnected = true;
+  if (origOnReady) origOnReady();
+};
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.code === 'Space')       { e.preventDefault(); doPlayPause(); }
+  if (e.code === 'ArrowRight')  { e.preventDefault(); doNext(); }
+  if (e.code === 'ArrowLeft')   { e.preventDefault(); doPrev(); }
+  if (e.code === 'KeyS')        { doShuffle(); }
+  if (e.code === 'KeyR')        { doRepeat(); }
+  if (e.code === 'KeyL')        { toggleLike(); }
+  if (e.code === 'KeyM')        { toggleMute(); }
+});
+
+// Resize visualizer on window resize
+window.addEventListener('resize', () => {
+  if (vizCanvas) {
+    vizCanvas.width  = vizCanvas.offsetWidth;
+    vizCanvas.height = vizCanvas.offsetHeight;
+  }
+});
+</script>
+</body>
+</html>
